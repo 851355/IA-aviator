@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Predictor - Aviator Pro</title>
+    
+    <style>
+        :root {
+            --bg-dark: #050608;
+            --accent: #ff003c;
+            --green: #00ff88;
+            --yellow: #ffcc00;
+            --border-glow: rgba(255, 0, 60, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: white;
+        }
+
+        .info-bar {
+            background: #000;
+            padding: 5px 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            border-bottom: 1px solid #111;
+            color: #888;
+        }
+
+        .online-count::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--green);
+            border-radius: 50%;
+            margin-right: 5px;
+            box-shadow: 0 0 5px var(--green);
+        }
+
+        .header {
+            background: linear-gradient(180deg, #0f111a 0%, #050608 100%);
+            padding: 12px 15px;
+            border-bottom: 1px solid #1e2530;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .badge-ia {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 9px;
+            font-weight: bold;
+            border: 1px solid #333;
+            text-transform: uppercase;
+        }
+
+        #status-label {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #555;
+        }
+
+        .status-active { color: var(--accent) !important; animation: pulse 1.5s infinite; }
+
+        .signal-card {
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 15px var(--border-glow);
+            padding: 8px 30px;
+            border-radius: 12px;
+            background: rgba(0,0,0,0.8);
+        }
+
+        #signal-text { font-size: 20px; font-weight: 900; text-align: center; }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 3px;
+            background: rgba(255,255,255,0.02);
+        }
+
+        #progress-bar { height: 100%; width: 0%; background: var(--accent); }
+
+        iframe { flex: 1; width: 100%; border: none; background: #000; }
+
+        .footer { background: #000; color: #444; font-size: 9px; text-align: center; padding: 6px; font-weight: bold; }
+
+        .color-azul { --accent: #00d2ff; --border-glow: rgba(0, 210, 255, 0.5); }
+        .color-roxo { --accent: #bd66ff; --border-glow: rgba(189, 102, 255, 0.5); }
+        .color-rosa { --accent: #ff0080; --border-glow: rgba(255, 0, 128, 0.6); }
+        .analyzing-mode { opacity: 0.3; filter: blur(1px); }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+    <div class="info-bar">
+        <span class="online-count"><span id="user-count">452</span> ONLINE</span>
+        <span>CONFIANÇA: <span id="confianca-val">--%</span></span>
+    </div>
+
+    <div class="header">
+        <div class="badge-ia" id="ia-badge">AGUARDANDO RODADA</div>
+        <span id="status-label">ANALISANDO RISCO...</span>
+        <div class="signal-card" id="card"><div id="signal-text">AGUARDE...</div></div>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+    </div>
+
+    <iframe src="https://go.aff.oddsbest.co/hmho5xh8"></iframe>
+
+    <div class="footer">PROBABILIDADE ESTATÍSTICA APLICADA</div>
+
+    <script>
+        let currentAnim = null;
+        let history = []; 
+
+        function startAnalysis() {
+            const card = document.getElementById('card');
+            const status = document.getElementById('status-label');
+            const conf = document.getElementById('confianca-val');
+            
+            card.classList.add('analyzing-mode');
+            status.innerText = "COLETANDO DADOS...";
+            status.classList.remove('status-active');
+            conf.innerText = "--%";
+            conf.style.color = "#888";
+            document.getElementById('signal-text').innerText = "CALCULANDO...";
+            
+            animateBar(3000, true, generateSignal);
+        }
+
+        function generateSignal() {
+            let type;
+            const checkLimit = (t) => {
+                if (history.length < 3) return false;
+                return history[history.length-1] === t && history[history.length-2] === t && history[history.length-3] === t;
+            };
+
+            while (true) {
+                const rand = Math.random() * 100;
+                if (rand <= 33.3) type = 'rosa';
+                else if (rand <= 66.6) type = 'roxo';
+                else type = 'azul';
+                if (!checkLimit(type)) break;
+            }
+            history.push(type);
+            if (history.length > 5) history.shift();
+
+            // Lógica de porcentagem realista pedida
+            let prob;
+            const chanceNormal = Math.random() * 100;
+            if (chanceNormal < 70) { 
+                prob = (45 + Math.random() * 20).toFixed(1);
+            } else { 
+                prob = (30 + Math.random() * 50).toFixed(1);
+            }
+
+            const confElement = document.getElementById('confianca-val');
+            confElement.innerText = prob + "%";
+            confElement.style.color = prob > 50 ? "var(--green)" : "var(--yellow)";
+
+            let m, cName, duration;
+            if (type === 'rosa') {
+                m = (10.01 + Math.random() * 29.99).toFixed(2);
+                cName = 'color-rosa'; duration = 30000;
+            } else if (type === 'roxo') {
+                m = (2.01 + Math.random() * 7.99).toFixed(2);
+                cName = 'color-roxo'; duration = 25000;
+            } else {
+                m = (1.10 + Math.random() * 0.90).toFixed(2);
+                cName = 'color-azul'; duration = 10000;
+            }
+
+            document.body.className = cName;
+            document.getElementById('signal-text').innerHTML = `ENTRADA: <span style="color:var(--accent)">${m}x</span>`;
+            document.getElementById('status-label').innerText = "SINAL GERADO";
+            document.getElementById('status-label').classList.add('status-active');
+            document.getElementById('card').classList.remove('analyzing-mode');
+            document.getElementById('ia-badge').innerText = "ALGORITMO IDENTIFICADO";
+            
+            animateBar(duration, false, startAnalysis);
+        }
+
+        function animateBar(ms, isFilling, callback) {
+            const bar = document.getElementById('progress-bar');
+            let start = null;
+            if (currentAnim) cancelAnimationFrame(currentAnim);
+            function step(timestamp) {
+                if (!start) start = timestamp;
+                let progress = timestamp - start;
+                let percent = isFilling ? (progress / ms * 100) : 100 - (progress / ms * 100);
+                bar.style.width = Math.max(0, Math.min(100, percent)) + "%";
+                if (progress < ms) currentAnim = requestAnimationFrame(step);
+                else callback();
+            }
+            currentAnim = requestAnimationFrame(step);
+        }
+
+        setInterval(() => {
+            const count = Math.floor(Math.random() * (580 - 420 + 1)) + 420;
+            document.getElementById('user-count').innerText = count;
+        }, 4000);
+
+        startAnalysis();
+    </script>
+</body>
+</html>
